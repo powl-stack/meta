@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="description" content="A glasses-friendly streaming launcher and MP4 player for Meta Ray-Ban Display." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Meta Stream Hub</title>
+  <style>
+    :root { color-scheme: dark; --bg:#090b10; --panel:#141822; --line:#283042; --text:#f5f7fb; --muted:#aeb7c8; --accent:#7fb3ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; min-height:100vh; }
+    button,input,a { font:inherit; }
+    .app { width:min(100%,780px); margin:auto; padding:18px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+    h1 { font-size:clamp(22px,5vw,34px); margin:0; }
+    .status { font-size:13px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .service,.action { min-height:86px; border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:18px; padding:14px; text-decoration:none; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; cursor:pointer; touch-action:manipulation; }
+    .service:focus,.action:focus,input:focus { outline:3px solid var(--accent); outline-offset:2px; }
+    .service strong,.action strong { font-size:18px; }
+    .service span,.action span { color:var(--muted); font-size:13px; margin-top:4px; }
+    section { margin-top:18px; padding:16px; border:1px solid var(--line); border-radius:20px; background:var(--panel); }
+    h2 { margin:0 0 12px; font-size:20px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    input[type=url] { flex:1; min-width:200px; border:1px solid var(--line); background:#0c0f16; color:var(--text); border-radius:14px; padding:14px; }
+    input[type=file] { width:100%; }
+    button { border:1px solid var(--line); border-radius:14px; padding:13px 16px; background:#20283a; color:var(--text); cursor:pointer; }
+    button.primary { background:#e9f2ff; color:#07101f; font-weight:700; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    video { width:100%; max-height:58vh; margin-top:12px; border-radius:16px; background:#000; }
+    .note { color:var(--muted); font-size:13px; line-height:1.45; }
+    .progress { margin-top:10px; font-size:14px; min-height:22px; color:var(--muted); }
+    .hidden { display:none; }
+    @media (max-width:440px) { .app{padding:10px}.grid{gap:8px}.service,.action{min-height:74px;border-radius:14px;padding:11px}.service strong,.action strong{font-size:16px} section{padding:12px;border-radius:16px} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div><h1>Meta Stream Hub</h1><div class="status" id="status">Ready</div></div>
+      <button id="fullscreenBtn" aria-label="Enter fullscreen">Full Screen</button>
+    </header>
+
+    <div class="grid" aria-label="Streaming services">
+      <a class="service" href="https://www.netflix.com/" rel="noopener noreferrer external"><strong>Netflix</strong><span>Open service</span></a>
+      <a class="service" href="https://www.primevideo.com/" rel="noopener noreferrer external"><strong>Prime Video</strong><span>Open service</span></a>
+      <a class="service" href="https://www.youtube.com/" rel="noopener noreferrer external"><strong>YouTube</strong><span>Open service</span></a>
+      <a class="service" href="https://tv.youtube.com/" rel="noopener noreferrer external"><strong>YouTube TV</strong><span>Open service</span></a>
+      <a class="service" href="https://www.disneyplus.com/" rel="noopener noreferrer external"><strong>Disney+</strong><span>Open service</span></a>
+      <a class="service" href="https://www.hulu.com/" rel="noopener noreferrer external"><strong>Hulu</strong><span>Open service</span></a>
+      <a class="service" href="https://play.max.com/" rel="noopener noreferrer external"><strong>Max</strong><span>Open service</span></a>
+      <a class="service" href="https://tv.apple.com/" rel="noopener noreferrer external"><strong>Apple TV+</strong><span>Open service</span></a>
+      <a class="service" href="https://www.paramountplus.com/" rel="noopener noreferrer external"><strong>Paramount+</strong><span>Open service</span></a>
+    </div>
+
+    <section>
+      <h2>Launch Settings</h2>
+      <label class="row" style="align-items:center">
+        <input id="newTabToggle" type="checkbox" style="width:24px;height:24px" />
+        <span>Try opening services in a new tab</span>
+      </label>
+      <p class="note">Off is recommended: services open directly in this tab and cannot be blocked as pop-ups. Use the browser Back control to return.</p>
+    </section>
+
+    <section>
+      <h2>Play MP4</h2>
+      <div class="row">
+        <input id="fileInput" type="file" accept="video/mp4,video/*" aria-label="Choose a video file" />
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="urlInput" type="url" inputmode="url" placeholder="Direct MP4 URL (https://...)" aria-label="Direct MP4 URL" />
+        <button class="primary" id="loadUrlBtn">Load</button>
+      </div>
+      <video id="player" controls playsinline preload="metadata"></video>
+      <p class="note">Best compatibility: MP4 container with H.264 video and AAC audio. Direct links must permit cross-origin playback.</p>
+    </section>
+
+    <section>
+      <h2>Convert Your Video to MP4</h2>
+      <input id="convertInput" type="file" accept="video/*,.mov,.mkv,.webm,.avi" />
+      <div class="row" style="margin-top:10px">
+        <button id="convertBtn" class="primary">Convert locally</button>
+        <button id="cancelBtn" disabled>Cancel</button>
+      </div>
+      <div id="progress" class="progress">Conversion runs on your device and does not upload the file.</div>
+      <a id="downloadLink" class="action hidden" download="converted.mp4"><strong>Save converted MP4</strong><span>Tap to download</span></a>
+      <p class="note">This converter is for personal, non-DRM files. It does not capture or convert Netflix, Prime Video, Disney+, Hulu, Max, or other protected streams.</p>
+    </section>
+  </main>
+
+  <script type="module">
+    const status = document.querySelector('#status');
+    const player = document.querySelector('#player');
+    let currentObjectUrl = null;
+
+    function setStatus(text) { status.textContent = text; }
+    function playSource(src, objectUrl = null) {
+      if (currentObjectUrl && currentObjectUrl !== objectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = objectUrl;
+      player.src = src;
+      player.load();
+      player.play().catch(() => setStatus('Tap Play to begin'));
+    }
+
+    const newTabToggle = document.querySelector('#newTabToggle');
+    newTabToggle.checked = localStorage.getItem('streamHubNewTab') === 'true';
+    newTabToggle.addEventListener('change', () => {
+      localStorage.setItem('streamHubNewTab', String(newTabToggle.checked));
+      setStatus(newTabToggle.checked ? 'New-tab mode enabled' : 'Direct launch enabled');
+    });
+
+    function updateServiceTargets() {
+      document.querySelectorAll('a.service').forEach(link => {
+        if (newTabToggle.checked) link.setAttribute('target', '_blank');
+        else link.removeAttribute('target');
+      });
+    }
+    updateServiceTargets();
+    newTabToggle.addEventListener('change', updateServiceTargets);
+
+    document.querySelector('#fileInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      playSource(objectUrl, objectUrl);
+      setStatus(`Loaded ${file.name}`);
+    });
+
+    document.querySelector('#loadUrlBtn').addEventListener('click', () => {
+      const url = document.querySelector('#urlInput').value.trim();
+      if (!/^https:\/\//i.test(url)) return setStatus('Enter a secure HTTPS video URL');
+      playSource(url, null);
+      setStatus('Direct video loaded');
+    });
+
+    document.querySelector('#fullscreenBtn').addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch { setStatus('Fullscreen is not available here'); }
+    });
+
+    // On-demand FFmpeg.wasm conversion. Desktop/phone browsers are recommended.
+    const convertBtn = document.querySelector('#convertBtn');
+    const cancelBtn = document.querySelector('#cancelBtn');
+    const progress = document.querySelector('#progress');
+    const downloadLink = document.querySelector('#downloadLink');
+    let ffmpeg = null;
+    let abortRequested = false;
+
+    convertBtn.addEventListener('click', async () => {
+      const file = document.querySelector('#convertInput').files?.[0];
+      if (!file) return progress.textContent = 'Choose a video file first.';
+      abortRequested = false;
+      convertBtn.disabled = true;
+      cancelBtn.disabled = false;
+      downloadLink.classList.add('hidden');
+      try {
+        progress.textContent = 'Loading local converter…';
+        const [{ FFmpeg }, { fetchFile, toBlobURL }] = await Promise.all([
+          import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
+          import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js')
+        ]);
+        ffmpeg = new FFmpeg();
+        ffmpeg.on('progress', ({ progress: p }) => {
+          progress.textContent = `Converting… ${Math.max(0, Math.min(100, Math.round(p * 100)))}%`;
+        });
+        const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+        await ffmpeg.load({
+          coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+          wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm')
+        });
+        if (abortRequested) throw new Error('Cancelled');
+        const ext = (file.name.split('.').pop() || 'video').replace(/[^a-z0-9]/gi,'');
+        const inputName = `input.${ext}`;
+        await ffmpeg.writeFile(inputName, await fetchFile(file));
+        await ffmpeg.exec(['-i', inputName, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'output.mp4']);
+        if (abortRequested) throw new Error('Cancelled');
+        const data = await ffmpeg.readFile('output.mp4');
+        const blob = new Blob([data.buffer], { type:'video/mp4' });
+        const url = URL.createObjectURL(blob);
+        downloadLink.href = url;
+        downloadLink.classList.remove('hidden');
+        progress.textContent = 'Conversion complete.';
+      } catch (err) {
+        progress.textContent = err?.message === 'Cancelled' ? 'Conversion cancelled.' : 'Conversion failed. Try Chrome on a phone or computer, or use an already-compatible MP4.';
+      } finally {
+        convertBtn.disabled = false;
+        cancelBtn.disabled = true;
+      }
+    });
+
+    cancelBtn.addEventListener('click', async () => {
+      abortRequested = true;
+      if (ffmpeg) { try { ffmpeg.terminate(); } catch {} }
+      progress.textContent = 'Cancelling…';
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

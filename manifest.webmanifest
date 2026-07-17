@@ -1,0 +1,10 @@
+{
+  "name": "Meta Stream Hub",
+  "short_name": "Stream Hub",
+  "description": "Glasses-friendly streaming launcher and MP4 player.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": []
+}
